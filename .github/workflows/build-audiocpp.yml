@@ -480,6 +480,11 @@ jobs:
       #  CUDA/Vulkan/HIP OFF                 la Pi 5 se queda en CPU
       #  ENGINE_ENABLE_CPU_ALL_VARIANTS=ON   variantes de CPU (.so) elegidas en runtime
       #  ENGINE_ENABLE_NATIVE_CPU=OFF        sin -march=native del runner (Neoverse != Cortex-A76)
+      #  GGML_CPU_KLEIDIAI=ON                kernels de KleidiAI (Arm) para matmul
+      #       cuantizado (Q4_0/Q8_0...); el ggml vendorizado los trae OFF por defecto.
+      #       Cada variante .so compila los kernels según sus flags
+      #       (+dotprod/+i8mm/+sme/+sve) y el dispatch se hace en runtime. Las fuentes
+      #       se descargan de ARM-software/kleidiai v1.24.0 al configurar (FetchContent).
       - name: Configure
         working-directory: src
         run: |
@@ -495,6 +500,7 @@ jobs:
             -DENGINE_ENABLE_LLAMAFILE=ON \
             -DENGINE_ENABLE_CPU_ALL_VARIANTS=ON \
             -DENGINE_ENABLE_NATIVE_CPU=OFF \
+            -DGGML_CPU_KLEIDIAI=ON \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
@@ -519,6 +525,9 @@ jobs:
           if grep -q 'not found' /tmp/all.ldd; then
             echo "::error::hay dependencias sin resolver"; exit 1
           fi
+          # KleidiAI: las variantes .so deben llevar los kernels kai_* (si el flag no
+          # surtió efecto, el build falla aquí en vez de publicarse sin ellos).
+          nm libggml-cpu-*.so 2>/dev/null | grep -qE ' [Tt] kai_' || { echo "::error::KleidiAI no compilado (sin símbolos kai_*)"; exit 1; }
           ./audiocpp_cli --help 2>&1 | head -n 5 || true
 
       # Mismo empaquetado que el build CUDA: contenido de bin/ en la raíz del tar

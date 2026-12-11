@@ -89,6 +89,9 @@ Notas:
 - Si la release más reciente no trae el asset de tu perfil/asset CUDA, se usa la más reciente que sí lo tenga.
 - Los builds se compilan en Ubuntu 24.04 (glibc 2.39): en arm64 funcionan en Raspberry Pi OS **Trixie**
   y Ubuntu 24.04 o superior, no en Bookworm.
+- El build arm64 de audio.cpp incluye los kernels de KleidiAI (Arm) para matmul cuantizado
+  (`GGML_CPU_KLEIDIAI=ON` en el workflow de builds): cada variante `.so` compila los kernels
+  según sus extensiones (+dotprod/+i8mm/+sme/+sve) y el dispatch se hace en runtime.
 - Una x86_64 sin GPU NVIDIA no tiene build configurado; se puede forzar `--profile cuda`, pero no arrancará sin CUDA.
 
 ### Token de GitHub (opcional)
